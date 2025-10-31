@@ -3,9 +3,20 @@ import { trpc } from '@/lib/trpc';
 import Sidebar from './Sidebar';
 import ChatArea from './ChatArea';
 import { toast } from 'sonner';
+import { useLocation } from 'wouter';
 
 export default function ChatLayout() {
+  const [location] = useLocation();
   const [currentConvId, setCurrentConvId] = useState<string | null>(null);
+  
+  // Gestisci apertura conversazione da URL
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const convId = params.get('conversation');
+    if (convId) {
+      setCurrentConvId(convId);
+    }
+  }, [location]);
   
   const { data: conversations = [], refetch: refetchConversations } = trpc.conversation.list.useQuery();
   const { data: currentConversation, refetch: refetchMessages } = trpc.conversation.get.useQuery(

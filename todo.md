@@ -32,3 +32,9 @@
 - [x] Creare guida utente per installazione Ollama
 - [x] Documentare processo di avvio applicazione
 - [x] Documentare architettura e flusso dati
+
+## Nuove Funzionalità
+- [x] Creare pagina Cronologia per visualizzare tutte le conversazioni
+- [x] Implementare filtri per Seme tematico nella Cronologia
+- [x] Aggiungere navigazione alla pagina Cronologia
+- [x] Mostrare dettagli conversazione (data, numero messaggi, Seme associato)

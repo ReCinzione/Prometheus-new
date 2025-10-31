@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Plus, MessageSquare, Sparkles, BookOpen } from 'lucide-react';
+import { Plus, MessageSquare, Sparkles, BookOpen, History } from 'lucide-react';
 import { Link } from 'wouter';
 import { trpc } from '@/lib/trpc';
 import { useState } from 'react';
@@ -50,11 +50,18 @@ export default function Sidebar({ conversations, currentId, onSelect, onNew }: S
       <div className="p-4 border-b border-border">
         <div className="flex items-center justify-between mb-4">
           <h1 className="text-2xl font-semibold">Prometheus</h1>
-          <Link href="/memoria">
-            <Button variant="ghost" size="icon" title="Memoria Narrativa">
-              <BookOpen className="w-5 h-5" />
-            </Button>
-          </Link>
+          <div className="flex gap-1">
+            <Link href="/cronologia">
+              <Button variant="ghost" size="icon" title="Cronologia">
+                <History className="w-5 h-5" />
+              </Button>
+            </Link>
+            <Link href="/memoria">
+              <Button variant="ghost" size="icon" title="Memoria Narrativa">
+                <BookOpen className="w-5 h-5" />
+              </Button>
+            </Link>
+          </div>
         </div>
         <div className="flex gap-2">
           <Button 
