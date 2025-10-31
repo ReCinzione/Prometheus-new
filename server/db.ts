@@ -1,11 +1,25 @@
-import { eq } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { 
+  InsertUser, 
+  users, 
+  conversations,
+  messages,
+  narrativeSyntheses,
+  archetypeProfiles,
+  type Conversation,
+  type InsertConversation,
+  type Message,
+  type InsertMessage,
+  type NarrativeSynthesis,
+  type InsertNarrativeSynthesis,
+  type ArchetypeProfile,
+  type InsertArchetypeProfile
+} from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
-// Lazily create the drizzle instance so local tooling can run without a DB.
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
@@ -89,4 +103,129 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+// === CONVERSATION HELPERS ===
+
+export async function createConversation(conv: InsertConversation): Promise<Conversation> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.insert(conversations).values(conv);
+  const result = await db.select().from(conversations)
+    .where(eq(conversations.conversationId, conv.conversationId))
+    .limit(1);
+  
+  return result[0];
+}
+
+export async function getConversationsByUserId(userId: number): Promise<Conversation[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  return await db.select().from(conversations)
+    .where(eq(conversations.userId, userId))
+    .orderBy(desc(conversations.updatedAt));
+}
+
+export async function getConversationById(conversationId: string): Promise<Conversation | undefined> {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const result = await db.select().from(conversations)
+    .where(eq(conversations.conversationId, conversationId))
+    .limit(1);
+  
+  return result[0];
+}
+
+export async function updateConversation(conversationId: string, updates: Partial<InsertConversation>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.update(conversations)
+    .set(updates)
+    .where(eq(conversations.conversationId, conversationId));
+}
+
+export async function getConversationCount(userId: number): Promise<number> {
+  const db = await getDb();
+  if (!db) return 0;
+
+  const result = await db.select().from(conversations)
+    .where(eq(conversations.userId, userId));
+  
+  return result.length;
+}
+
+// === MESSAGE HELPERS ===
+
+export async function createMessage(msg: InsertMessage): Promise<Message> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.insert(messages).values(msg);
+  const result = await db.select().from(messages)
+    .where(eq(messages.messageId, msg.messageId))
+    .limit(1);
+  
+  return result[0];
+}
+
+export async function getMessagesByConversationId(conversationId: string): Promise<Message[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  return await db.select().from(messages)
+    .where(eq(messages.conversationId, conversationId))
+    .orderBy(messages.timestamp);
+}
+
+// === NARRATIVE SYNTHESIS HELPERS ===
+
+export async function createNarrativeSynthesis(synthesis: InsertNarrativeSynthesis): Promise<NarrativeSynthesis> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.insert(narrativeSyntheses).values(synthesis);
+  const result = await db.select().from(narrativeSyntheses)
+    .where(eq(narrativeSyntheses.synthesisId, synthesis.synthesisId))
+    .limit(1);
+  
+  return result[0];
+}
+
+export async function getSynthesesByUserId(userId: number): Promise<NarrativeSynthesis[]> {
+  const db = await getDb();
+  if (!db) return [];
+
+  return await db.select().from(narrativeSyntheses)
+    .where(eq(narrativeSyntheses.userId, userId))
+    .orderBy(desc(narrativeSyntheses.generatedAt));
+}
+
+// === ARCHETYPE PROFILE HELPERS ===
+
+export async function getArchetypeProfile(userId: number): Promise<ArchetypeProfile | undefined> {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const result = await db.select().from(archetypeProfiles)
+    .where(eq(archetypeProfiles.userId, userId))
+    .limit(1);
+  
+  return result[0];
+}
+
+export async function upsertArchetypeProfile(profile: InsertArchetypeProfile): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.insert(archetypeProfiles)
+    .values(profile)
+    .onDuplicateKeyUpdate({
+      set: {
+        archetypeCounts: profile.archetypeCounts,
+        dominantArchetype: profile.dominantArchetype,
+        lastUpdated: new Date()
+      }
+    });
+}
