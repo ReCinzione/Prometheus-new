@@ -38,3 +38,10 @@
 - [x] Implementare filtri per Seme tematico nella Cronologia
 - [x] Aggiungere navigazione alla pagina Cronologia
 - [x] Mostrare dettagli conversazione (data, numero messaggi, Seme associato)
+
+## Eliminazione Conversazioni
+- [x] Implementare endpoint tRPC per eliminare conversazioni
+- [x] Implementare endpoint tRPC per eliminare messaggi associati
+- [x] Aggiungere pulsante elimina nelle card della Cronologia
+- [x] Implementare dialog di conferma prima dell'eliminazione
+- [x] Aggiornare la lista dopo l'eliminazione

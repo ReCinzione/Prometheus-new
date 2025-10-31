@@ -146,6 +146,19 @@ export async function updateConversation(conversationId: string, updates: Partia
     .where(eq(conversations.conversationId, conversationId));
 }
 
+export async function deleteConversation(conversationId: string): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  // Prima elimina tutti i messaggi associati
+  await db.delete(messages)
+    .where(eq(messages.conversationId, conversationId));
+
+  // Poi elimina la conversazione
+  await db.delete(conversations)
+    .where(eq(conversations.conversationId, conversationId));
+}
+
 export async function getConversationCount(userId: number): Promise<number> {
   const db = await getDb();
   if (!db) return 0;

@@ -4,7 +4,18 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Loader2, History, MessageSquare, Calendar, Filter, X } from 'lucide-react';
+import { Loader2, History, MessageSquare, Calendar, Filter, X, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useAuth } from '@/_core/hooks/useAuth';
 import { getLoginUrl } from '@/const';
 import { Link } from 'wouter';
@@ -19,11 +30,39 @@ import {
 export default function Cronologia() {
   const { user, loading: authLoading } = useAuth();
   const [selectedSeed, setSelectedSeed] = useState<string>('all');
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [conversationToDelete, setConversationToDelete] = useState<string | null>(null);
   
-  const { data: conversations = [], isLoading } = trpc.conversation.list.useQuery(
+  const { data: conversations = [], isLoading, refetch } = trpc.conversation.list.useQuery(
     undefined,
     { enabled: !!user }
   );
+
+  const deleteConversation = trpc.conversation.delete.useMutation({
+    onSuccess: () => {
+      toast.success('Conversazione eliminata con successo');
+      refetch();
+      setDeleteDialogOpen(false);
+      setConversationToDelete(null);
+    },
+    onError: (error) => {
+      toast.error('Errore nell\'eliminazione della conversazione');
+      console.error(error);
+    }
+  });
+
+  const handleDeleteClick = (conversationId: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setConversationToDelete(conversationId);
+    setDeleteDialogOpen(true);
+  };
+
+  const confirmDelete = () => {
+    if (conversationToDelete) {
+      deleteConversation.mutate({ conversationId: conversationToDelete });
+    }
+  };
   const { data: semi = [] } = trpc.narrative.getSemi.useQuery();
 
   if (authLoading) {
@@ -200,19 +239,22 @@ export default function Cronologia() {
                     const stats = getConversationStats(conv);
                     
                     return (
-                      <Link key={conv.id} href={`/?conversation=${conv.conversationId}`}>
-                        <Card className="hover:bg-accent/50 transition-colors cursor-pointer h-full">
-                          <CardHeader>
-                            <div className="flex items-start justify-between gap-2">
-                              <CardTitle className="text-lg line-clamp-2">
-                                {conv.title}
-                              </CardTitle>
-                              {seme && (
-                                <span className="text-2xl shrink-0" title={seme.nome}>
-                                  {seme.icona}
-                                </span>
-                              )}
-                            </div>
+                      <div key={conv.id} className="relative group">
+                        <Link href={`/?conversation=${conv.conversationId}`}>
+                          <Card className="hover:bg-accent/50 transition-colors cursor-pointer h-full">
+                            <CardHeader>
+                              <div className="flex items-start justify-between gap-2">
+                                <CardTitle className="text-lg line-clamp-2">
+                                  {conv.title}
+                                </CardTitle>
+                                <div className="flex items-center gap-2">
+                                  {seme && (
+                                    <span className="text-2xl shrink-0" title={seme.nome}>
+                                      {seme.icona}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
                             <CardDescription className="flex items-center gap-2 text-xs">
                               <Calendar className="w-3 h-3" />
                               {stats.lastUpdate}
@@ -230,6 +272,16 @@ export default function Cronologia() {
                           </CardContent>
                         </Card>
                       </Link>
+                      <Button
+                        variant="destructive"
+                        size="icon"
+                        className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                        onClick={(e) => handleDeleteClick(conv.conversationId, e)}
+                        title="Elimina conversazione"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
                     );
                   })}
                 </div>
@@ -238,6 +290,28 @@ export default function Cronologia() {
           </div>
         )}
       </div>
+
+      {/* Dialog di conferma eliminazione */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Conferma Eliminazione</AlertDialogTitle>
+            <AlertDialogDescription>
+              Sei sicuro di voler eliminare questa conversazione? Questa azione non può essere annullata.
+              Tutti i messaggi associati verranno eliminati permanentemente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annulla</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Elimina
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

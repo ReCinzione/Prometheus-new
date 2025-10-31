@@ -125,6 +125,25 @@ export const appRouter = router({
           title: input.title
         });
         return { success: true };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({
+        conversationId: z.string()
+      }))
+      .mutation(async ({ ctx, input }) => {
+        // Verifica che la conversazione appartenga all'utente
+        const conversation = await db.getConversationById(input.conversationId);
+        if (!conversation) {
+          throw new Error('Conversazione non trovata');
+        }
+        if (conversation.userId !== ctx.user.id) {
+          throw new Error('Non autorizzato');
+        }
+
+        // Elimina la conversazione e i messaggi associati
+        await db.deleteConversation(input.conversationId);
+        return { success: true };
       })
   }),
 
